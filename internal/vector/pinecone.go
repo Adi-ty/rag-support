@@ -3,9 +3,12 @@ package vector
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/google/generative-ai-go/genai"
 	"github.com/pinecone-io/go-pinecone/v4/pinecone"
+	"google.golang.org/api/option"
 )
 
 const (
@@ -18,8 +21,14 @@ const (
 	maxRetries = 3
 )
 
+type Question struct {
+	Question  string `json:"question"`
+	GeminiKey string `json:"gemini_key"`
+}
+
 type Vector interface {
 	UpsertVectors(ctx context.Context, records []*pinecone.IntegratedRecord) error
+	AskQuestion(ctx context.Context, question *Question) (string, error)
 }
 
 type PineconeVector struct {
@@ -74,3 +83,62 @@ func (pv *PineconeVector) UpsertVectors(ctx context.Context, records []*pinecone
 	return nil
 }
 
+func (pv *PineconeVector) AskQuestion(ctx context.Context, question *Question) (string, error) {
+	gem, err := genai.NewClient(ctx, option.WithAPIKey(question.GeminiKey))
+	if err != nil {
+		return "", fmt.Errorf("failed to create Gemini client: %w", err)
+	}
+	defer gem.Close()
+
+	res, err := pv.indexConn.SearchRecords(ctx, &pinecone.SearchRecordsRequest{
+		Query: pinecone.SearchRecordsQuery{
+			TopK: 5,
+			Inputs: &map[string]interface{}{
+				"text": question.Question,
+			},
+		},
+		Fields: &[]string{"chunk_text", "category"},
+	})
+	if err != nil {
+		return "", fmt.Errorf("failed to search Pinecone: %w", err)
+	}
+
+	if len(res.Result.Hits) == 0 {
+		return "No relevant information found.", nil
+	}
+
+	var contextBuilder strings.Builder
+	for _, hit := range res.Result.Hits {
+		if hit.Fields != nil {
+			if chunkText, ok := hit.Fields["chunk_text"]; ok {
+				if textValue, ok := chunkText.(string); ok && textValue != "" {
+					contextBuilder.WriteString(textValue)
+					contextBuilder.WriteString("\n---\n")
+				}
+			}
+		}
+	}
+	if contextBuilder.Len() == 0 {
+		return "No relevant information found.", nil
+	}
+
+	model := gem.GenerativeModel("gemini-2.5-flash")
+	prompt := fmt.Sprintf(`
+		You are a helper agent for Happiness Engineer.
+
+		Use ONLY the context below. If the answer is not there, say:
+		"I don't have enough information from the docs."
+
+		Context:
+		%s
+
+		Question: %s
+	`, contextBuilder.String(), question.Question)
+
+	out, err := model.GenerateContent(ctx, genai.Text(prompt))
+	if err != nil {
+		return "", fmt.Errorf("failed to generate answer: %w", err)
+	}
+
+	return fmt.Sprint(out.Candidates[0].Content.Parts[0]), nil
+}

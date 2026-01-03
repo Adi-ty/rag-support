@@ -28,4 +28,3 @@ func ConnectToPinecone(ctx context.Context, apiKey string) (*pinecone.IndexConne
 
 	return idxConnection, nil
 }
-

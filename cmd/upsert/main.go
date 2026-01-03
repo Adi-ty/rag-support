@@ -5,7 +5,7 @@ import (
 )
 
 func main() {
-	app, err := app.NewApplication()
+	app, err := app.NewApplication(app.Options{RunUpsert: true})
 	if err != nil {
 		panic(err)
 	}

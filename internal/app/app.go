@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/Adi-ty/rag-support/internal/api"
 	"github.com/Adi-ty/rag-support/internal/config"
 	"github.com/Adi-ty/rag-support/internal/vector"
 	"github.com/pinecone-io/go-pinecone/v4/pinecone"
@@ -14,7 +15,13 @@ import (
 type Application struct {
 	config        *config.Config
 	Logger        *log.Logger
+	Handler       *api.Handler
 	PineconeIndex *pinecone.IndexConnection
+	Vector        vector.Vector
+}
+
+type Options struct {
+	RunUpsert bool
 }
 
 var urls = []string{
@@ -47,7 +54,7 @@ var urls = []string{
 	"https://wordpress.com/support/domains/connect-a-domain-alternative-method/",
 }
 
-func NewApplication() (*Application, error) {
+func NewApplication(opts Options) (*Application, error) {
 	cfg := config.LoadConfig()
 	if cfg == nil {
 		return nil, errors.New("Error loading config")
@@ -59,22 +66,41 @@ func NewApplication() (*Application, error) {
 
 	logger := log.New(os.Stdout, " ", log.Ldate|log.Ltime|log.Lshortfile)
 
-	records, err := vector.BuildSupportRecords(urls)
-	if err != nil {
-		return nil, err
-	}
-
 	pv := vector.NewPineconeVector(indexConn)
-	err = pv.UpsertVectors(context.Background(), records)
-	if err != nil {
-		return nil, err
-	}
+	handler := api.NewHandler(pv, logger)
 
 	app := &Application{
 		config:        cfg,
 		Logger:        logger,
+		Handler:       handler,
 		PineconeIndex: indexConn,
+		Vector:        pv,
 	}
+
+	if opts.RunUpsert {
+		if err := app.runUpsert(); err != nil {
+			return nil, err
+		}
+	}
+
 	return app, nil
+}
+
+func (a *Application) runUpsert() error {
+	a.Logger.Println("Starting upsert process...")
+
+	records, err := vector.BuildSupportRecords(urls)
+	if err != nil {
+		return err
+	}
+	a.Logger.Printf("Built %d records from %d URLs\n", len(records), len(urls))
+
+	err = a.Vector.UpsertVectors(context.Background(), records)
+	if err != nil {
+		return err
+	}
+
+	a.Logger.Println("Upsert process completed successfully")
+	return nil
 }
 

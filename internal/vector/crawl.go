@@ -85,8 +85,11 @@ func BuildSupportRecords(urls []string) ([]*pinecone.IntegratedRecord, error) {
 	for res := range results {
 		if res.err != nil {
 			// Log the error and skip this URL (or return error if you prefer to fail fast)
+			fmt.Printf("Warning: Failed to fetch %s: %v\n", res.url, res.err)
 			continue
 		}
+
+		fmt.Printf("Successfully fetched %s, text length: %d\n", res.url, len(res.text))
 
 		chunks := chunk(res.text, 900, 100)
 
@@ -103,6 +106,7 @@ func BuildSupportRecords(urls []string) ([]*pinecone.IntegratedRecord, error) {
 		}
 	}
 
+	fmt.Printf("Total records built: %d\n", len(records))
+
 	return records, nil
 }
-
