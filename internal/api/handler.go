@@ -10,13 +10,13 @@ import (
 )
 
 type Handler struct {
-	Vector vector.Vector
+	vector vector.Vector
 	logger *log.Logger
 }
 
 func NewHandler(vector vector.Vector, logger *log.Logger) *Handler {
 	return &Handler{
-		Vector: vector,
+		vector: vector,
 		logger: logger,
 	}
 }
@@ -41,7 +41,7 @@ func (h *Handler) HandleAskQuestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	answer, err := h.Vector.AskQuestion(r.Context(), &req)
+	answer, err := h.vector.AskQuestion(r.Context(), &req)
 	if err != nil {
 		h.logger.Printf("Failed to get answer: %v", err)
 		http.Error(w, "Failed to get answer", http.StatusInternalServerError)
