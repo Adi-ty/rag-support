@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zendesk RAG Assistant</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🤖 RAG Assistant</h1>
+      <p class="subtitle">AI-powered Zendesk replies</p>
+    </header>
+
+    <!-- Settings Section -->
+    <section id="settings-section" class="section">
+      <h2>⚙️ Settings</h2>
+      <div class="form-group">
+        <label for="api-url">Backend API URL</label>
+        <input type="text" id="api-url" placeholder="http://localhost:8080">
+      </div>
+      <div class="form-group">
+        <label for="gemini-key">Gemini API Key</label>
+        <input type="password" id="gemini-key" placeholder="Your Gemini API key">
+      </div>
+      <button id="save-settings" class="btn btn-secondary">Save Settings</button>
+      <div id="settings-status" class="status"></div>
+    </section>
+
+    <!-- Main Section -->
+    <section id="main-section" class="section">
+      <h2>💬 Generate Reply</h2>
+      
+      <div id="ticket-info" class="ticket-info hidden">
+        <div class="info-row">
+          <span class="label">Subject:</span>
+          <span id="ticket-subject" class="value">—</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Customer:</span>
+          <span id="customer-message" class="value">—</span>
+        </div>
+      </div>
+
+      <div class="button-group">
+        <button id="extract-btn" class="btn btn-primary">📝 Extract Ticket</button>
+        <button id="generate-btn" class="btn btn-success" disabled>✨ Generate Reply</button>
+      </div>
+
+      <div id="loading" class="loading hidden">
+        <div class="spinner"></div>
+        <span>Generating reply...</span>
+      </div>
+
+      <div id="response-section" class="hidden">
+        <h3>Suggested Reply</h3>
+        <div id="response-text" class="response-box"></div>
+        
+        <div id="sources-section" class="hidden">
+          <h4>📚 Sources</h4>
+          <ul id="sources-list"></ul>
+        </div>
+
+        <div class="meta-info">
+          <span id="rag-status" class="badge"></span>
+          <span id="confidence" class="badge"></span>
+        </div>
+
+        <button id="copy-btn" class="btn btn-primary">📋 Copy Reply</button>
+        <div id="copy-status" class="status"></div>
+      </div>
+
+      <div id="error-message" class="error hidden"></div>
+    </section>
+
+    <footer>
+      <p>Not on Zendesk? Open a support ticket first.</p>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
